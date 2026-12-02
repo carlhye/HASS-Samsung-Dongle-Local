@@ -203,6 +203,83 @@ The client is hand-rolled rather than aiohttp, for three reasons:
 A pairing request stays pending for about **63 seconds** then expires, and only one POST per window
 is meaningful — a second POST while one is pending returns `403` and tells you nothing.
 
+## Talking to a device from scratch
+
+The config flow does all of this for you. This section is the manual walkthrough — useful for
+confirming a device, debugging, or pairing from a host other than Home Assistant. It needs only
+`curl` and `openssl`. Replace `<ip>` with the appliance's address throughout.
+
+### 1. Confirm it is the 8888 generation
+
+```bash
+nmap -Pn -p 8888 <ip>      # expect 8888/tcp open
+openssl s_client -tls1 -cipher 'ALL:@SECLEVEL=0' -connect <ip>:8888 </dev/null 2>/dev/null \
+  | openssl x509 -noout -subject
+```
+
+A subject of `CN=DA_SET, O=Samsung Electronics` (ovens report `emailAddress=oven15k@samsung.com`)
+confirms the pre-RT-OCF API. If 8888 is closed and UDP 49152–49160 answers instead, this is the
+newer CoAP-DTLS generation — use [LocalThings](https://github.com/mbillow/localthings).
+
+### 2. Get the AC14K_M certificate and key
+
+This is Samsung's **public client CA**, identical in every SmartThings install (`CN=AC14K_M`). It is
+not shipped here by choice, but it is not a secret — it has circulated for years. Two ways to obtain
+`cert.pem` (the certificate chain) and `key.pem` (the private key):
+
+- Extract it from a SmartThings client with the SmartThings-Local project's
+  [`setup_cert.py`](https://github.com/QuiteYellow/SmartThings-Local/blob/main/setup_cert.py).
+- Or take the published PEM from the Samsung air-conditioner community, e.g.
+  [`samsung-aircon-8888-get-token`](https://github.com/hmmferreira/samsung-aircon-8888-get-token)
+  (ships the `AC14K_M` chain and key as a single PEM — split it into `cert.pem` / `key.pem`).
+
+### 3. Open the channel (no token yet)
+
+```bash
+curl --tlsv1.0 --tls-max 1.0 --cert cert.pem --key key.pem -k https://<ip>:8888/devices
+```
+
+A `401 {"errorDescription":"Token is not valid"}` is **success**: the certificate opened the channel
+and the REST endpoint answered — only the per-device token is missing. A `400 No required SSL
+certificate was sent` means the client certificate did not load. (On some systems `curl` must be
+linked against an OpenSSL that still allows TLS 1.0; macOS and most distros are fine with the flags
+above.)
+
+### 4. Pair to get the token (physical button)
+
+The token is issued only after someone presses a button on the appliance, and it is delivered by a
+**callback** — the appliance connects back to whatever `ip:port` you advertise, on TCP **8889**.
+
+- **Turn Child Lock OFF first** — it disables Smart Control entirely, and the panel still beeps on
+  every press, so a locked appliance looks exactly like a working one ignoring you.
+- Easiest path: the Home Assistant config flow (enter IP + cert, leave the token blank, submit, then
+  press **Smart Control** on the appliance within ~3 minutes).
+- Standalone: `python tools/get_token.py --host <ip> --cert cert.pem --key key.pem --verify`.
+
+The appliance must be able to **reach the listener host on 8889**. On a segmented network (e.g. the
+appliance on an IoT VLAN, Home Assistant elsewhere) that reverse connection is a *new* inbound
+connection, not an established reply, so the VLAN firewall will drop it. Either run the listener on
+the appliance's VLAN, or open a **temporary** rule `<ip> → <listener>:8889` for the ~2-minute pairing
+window and remove it afterwards — the token is portable, so once captured it works from Home
+Assistant on its normal VLAN with no further callback. The reference NV9900J was paired exactly this
+way: a short-lived firewall rule to a laptop on the appliance VLAN, token captured, rule removed.
+
+### 5. Read live state with the token
+
+```bash
+curl --tlsv1.0 --tls-max 1.0 --cert cert.pem --key key.pem \
+  -H "Authorization: Bearer <token>" -k https://<ip>:8888/devices/0
+```
+
+Returns the full device payload. Treat `cert.pem`, `key.pem` and the token as credentials — the
+token in particular is the real access key.
+
+### 6. Hand it to Home Assistant
+
+**Settings → Devices & Services → Add Integration → Samsung Dongle (Local)**, then enter the IP, the
+certificate and key (first appliance only — later ones reuse them), and the token. Leave the token
+blank to pair in-flow instead.
+
 ## Limitations
 
 - **Read-only.** The API exposes `supported*` value lists implying writes are possible, but no
