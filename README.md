@@ -256,6 +256,12 @@ The token is issued only after someone presses a button on the appliance, and it
   press **Smart Control** on the appliance within ~3 minutes).
 - Standalone: `python tools/get_token.py --host <ip> --cert cert.pem --key key.pem --verify`.
 
+Unlike the steps above, pairing is **not** a `curl` one-liner, and cannot be: it needs a TLS 1.0
+*listener* on 8889 to catch the appliance's callback, plus the tolerant HTTP parser that survives the
+malformed `X-API-Version :` header. `tools/get_token.py` is that logic (it imports the integration's
+own `api.py`, so there is one implementation, not two that drift). It probes first, auto-detects the
+callback interface, waits for the button, and prints the token (`--verify` then reads back state).
+
 The appliance must be able to **reach the listener host on 8889**. On a segmented network (e.g. the
 appliance on an IoT VLAN, Home Assistant elsewhere) that reverse connection is a *new* inbound
 connection, not an established reply, so the VLAN firewall will drop it. Either run the listener on
