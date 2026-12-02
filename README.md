@@ -7,6 +7,10 @@ certificate-authenticated REST API on TCP **8888**.
 No SmartThings account, no Samsung servers, no API fees. The appliances work with their internet
 access removed entirely.
 
+> **Fork.** This is a fork of [HomeOps/HASS-Samsung-Dongle-Local](https://github.com/HomeOps/HASS-Samsung-Dongle-Local)
+> (by [@ocalvo](https://github.com/ocalvo)) that adds **oven support**, tested against a live
+> Samsung NV9900J. Everything else is upstream's work. Washer/dryer behaviour is unchanged.
+
 > **Not the same as [LocalThings](https://github.com/mbillow/localthings).** That integration
 > covers *newer* Samsung appliances speaking CoAP over DTLS on UDP 49152–49160. This one covers the
 > older hardware those projects explicitly exclude. The two are complementary — see
@@ -45,10 +49,13 @@ Confirmed working:
 |---|---|---|
 | Washer | `WF50K7500AV` (`DONGLE_WF7500`) | state, progress, remaining time, soil level, spin level, water temperature, child lock |
 | Dryer | `DV50K7500E` (`DONGLE_DV50K7500Ex`) | state, progress, remaining time, dry level, dry time, wrinkle prevent, child lock |
+| Oven | `NV9900J` (firmware `KS_NV9900J_EU_A1_0264`) | cavity temperature, target temperature, mode (+ full list), cooking state, operation time, remaining time, power/steam level, running, power, door, alarm |
 
 The payload schema is shared across appliance types, and entities are created from the fields your
-appliance actually reports — so ovens, fridges and air conditioners on the same firmware family
-should surface whatever they expose without code changes. Reports of other models are welcome.
+appliance actually reports — so fridges and air conditioners on the same firmware family should
+surface whatever they expose without code changes. Ovens expose their own blocks
+(`Temperatures`, `Mode`, `Oven`, `Doors`, `Alarms`) and are mapped explicitly — see
+[Ovens](#ovens) below. Reports of other models are welcome.
 
 ## Installation
 
@@ -122,17 +129,41 @@ Paste the result into the **Device token** field and the config flow skips pairi
 
 Created only when the appliance reports the underlying field.
 
-**Sensors** — state, progress, progress percentage, remaining time, dry level, dry time,
-soil level, spin level, water temperature
+**Sensors** — state, progress, progress percentage, remaining time, operation time, dry level,
+dry time, soil level, spin level, water temperature, temperature, target temperature, mode,
+cooking state, power level, steam level
 
-**Binary sensors** — running, power, child lock, wrinkle prevent
+**Binary sensors** — running, power, child lock, wrinkle prevent, door, alarm
 
 `Running` is derived from `state` *and* `progress` together, because neither is reliable alone:
 `progress` reads `None` both while idle and briefly at cycle start, and `state` reads `Ready` on an
 idle machine that merely has a cycle selected.
 
 `Remaining time` while idle is the **estimate for the selected cycle**, not a countdown. It only
-counts down once a cycle is running.
+counts down once a cycle is running. `Operation time` is the total duration selected for the cycle.
+
+### Ovens
+
+Ovens report different blocks from a washer/dryer, so they are mapped explicitly rather than falling
+out of the shared `Washer` block:
+
+- **Temperature** / **Target temperature** come from the top-level `Temperatures` list (`current`
+  and `desired`, in °C). Only the first (cavity) reading is surfaced today; a meat probe, where
+  fitted, would appear as a further list entry and is not split out yet.
+- **Mode** is an enum whose options are the oven's own `supportedModes` (Convection, Pyrolytic
+  clean, Steam convection, …). **Cooking state** is the oven's own phase (`Ready`/`Cooking`),
+  distinct from the machine-level **State** (`Ready`/`Run`).
+- **Power level** and **Steam level** are enums from the oven's `supportedPowerLevels` /
+  `supportedSteamLevels`.
+- **Door** reads the top-level `Doors` list: empty means shut. The open-state shape is read
+  tolerantly (an entry whose state reads open-ish counts as open) — confirmed shut, best-effort for
+  the open reading. **Alarm** (a problem sensor) is on whenever the `Alarms` list is non-empty.
+
+Reference unit: a **Samsung NV9900J** built-in oven, firmware `KS_NV9900J_EU_A1_0264`, reporting
+`modelID NV9900J` / `CN=DA_SET, oven15k@samsung.com` — the `15_OVEN` (pre-RT-OCF) platform. This is
+exactly the hardware stranded by Samsung's **SmartThings cloud API becoming paid on 2026-12-15**:
+the cloud `smartthings` integration stops, but the local 8888 API keeps working with no account at
+all.
 
 ## How the protocol works
 
@@ -183,7 +214,8 @@ out by the Samsung air-conditioner community long before this integration existe
 [samsung-appliance-token](https://github.com/brayStorm/samsung-appliance-token) and
 [samsung-aircon-8888-get-token](https://github.com/hmmferreira/samsung-aircon-8888-get-token).
 This project applies that protocol to laundry appliances, which nothing else covered, and folds the
-pairing dance into a config flow.
+pairing dance into a config flow. Oven support was added in this fork against a live NV9900J, for
+owners hit by the 2026-12-15 SmartThings cloud cutoff.
 
 ## License
 
