@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.5.0](https://github.com/carlhye/HASS-Samsung-Dongle-Local/compare/v0.4.1...v0.5.0) (2026-12-02)
+
+
+### Features
+
+* read recipe as "off" when no auto-cook program is active ([2a967c5](https://github.com/carlhye/HASS-Samsung-Dongle-Local/commit/2a967c5d68efe3716608227964ee0ef6364fdd37))
+* read recipe as "off" when no auto-cook program is active ([eee8397](https://github.com/carlhye/HASS-Samsung-Dongle-Local/commit/eee8397baa2321419cf6b9bb70e68b328b9c5cef))
+* report sleeping appliances as off instead of unavailable ([220491f](https://github.com/carlhye/HASS-Samsung-Dongle-Local/commit/220491fe52e56b44221f060a3779e647b5978ed2))
+* report sleeping appliances as off instead of unavailable ([10ef0e2](https://github.com/carlhye/HASS-Samsung-Dongle-Local/commit/10ef0e2333abeedd21348608d0bc8d42016368c5))
+
 ## [0.4.1](https://github.com/carlhye/HASS-Samsung-Dongle-Local/compare/v0.4.0...v0.4.1) (2026-12-02)
 
 
