@@ -166,8 +166,13 @@ out of the shared `Washer` block:
   `meatprobe_disconnected` flag in `Mode.options` (hardware detection of the cavity jack). When a
   probe is connected the oven adds a second `Temperatures` entry (`id` `"1"`), surfaced as **Probe
   temperature** (the food's core temperature) and **Probe target temperature** (what the program is
-  cooking to). Both stay absent until a probe is plugged in. Verified live against an NV9900J roast
-  program.
+  cooking to). Both stay absent until a probe is plugged in, and the recipe and probe target read
+  only while a cycle is running (the oven keeps the last values sticky after a stop). Verified live
+  against an NV9900J roast program.
+
+  Note: the oven updates the **probe target** a beat late — for the first minute or two of a program
+  the API can still report the *previous* program's target before it syncs the new one, so the
+  sensor may briefly show a stale value at the start of a cook.
 - **Door** reads the top-level `Doors` list, and is created **only when the appliance actually
   reports a door entry**. The NV9900J never populates `Doors` — a full-payload diff across an
   open/close showed it stays empty with the door wide open — so no door sensor is created for it (a
