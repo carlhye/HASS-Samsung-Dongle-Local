@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.4.0](https://github.com/carlhye/HASS-Samsung-Dongle-Local/compare/v0.3.0...v0.4.0) (2026-12-02)
+
+
+### Features
+
+* add oven recipe sensor and gate single-value level sensors ([f5cb6d6](https://github.com/carlhye/HASS-Samsung-Dongle-Local/commit/f5cb6d6a65a67ee8bb30938c7e1fbe2b6c3d1eff))
+
 ## [0.3.0](https://github.com/carlhye/HASS-Samsung-Dongle-Local/compare/v0.2.0...v0.3.0) (2026-12-02)
 
 
