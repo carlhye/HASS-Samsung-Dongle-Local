@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.4.1](https://github.com/carlhye/HASS-Samsung-Dongle-Local/compare/v0.4.0...v0.4.1) (2026-12-02)
+
+
+### Bug Fixes
+
+* gate oven door sensor and blank sticky recipe/probe-target when idle ([7012c0e](https://github.com/carlhye/HASS-Samsung-Dongle-Local/commit/7012c0ea936ab7dd408fe380f00c0ed750e6137c))
+
 ## [0.4.0](https://github.com/carlhye/HASS-Samsung-Dongle-Local/compare/v0.3.0...v0.4.0) (2026-12-02)
 
 
