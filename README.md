@@ -49,7 +49,7 @@ Confirmed working:
 |---|---|---|
 | Washer | `WF50K7500AV` (`DONGLE_WF7500`) | state, progress, remaining time, soil level, spin level, water temperature, child lock |
 | Dryer | `DV50K7500E` (`DONGLE_DV50K7500Ex`) | state, progress, remaining time, dry level, dry time, wrinkle prevent, child lock |
-| Oven | `NV9900J` (firmware `KS_NV9900J_EU_A1_0264`) | cavity temperature, target temperature, mode (+ full list), cooking state, operation time, remaining time, power/steam level, running, power, door, alarm |
+| Oven | `NV9900J` (firmware `KS_NV9900J_EU_A1_0264`) | cavity temperature, target temperature, meat-probe temperature + target + connected, mode (+ full list), cooking state, operation time, remaining time, power/steam level, running, power, door, alarm |
 
 The payload schema is shared across appliance types, and entities are created from the fields your
 appliance actually reports — so fridges and air conditioners on the same firmware family should
@@ -130,10 +130,10 @@ Paste the result into the **Device token** field and the config flow skips pairi
 Created only when the appliance reports the underlying field.
 
 **Sensors** — state, progress, progress percentage, remaining time, operation time, dry level,
-dry time, soil level, spin level, water temperature, temperature, target temperature, mode,
-cooking state, power level, steam level
+dry time, soil level, spin level, water temperature, temperature, target temperature, probe
+temperature, probe target temperature, mode, cooking state, power level, steam level
 
-**Binary sensors** — running, power, child lock, wrinkle prevent, door, alarm
+**Binary sensors** — running, power, child lock, wrinkle prevent, door, alarm, probe
 
 `Running` is derived from `state` *and* `progress` together, because neither is reliable alone:
 `progress` reads `None` both while idle and briefly at cycle start, and `state` reads `Ready` on an
@@ -155,6 +155,12 @@ out of the shared `Washer` block:
   distinct from the machine-level **State** (`Ready`/`Run`).
 - **Power level** and **Steam level** are enums from the oven's `supportedPowerLevels` /
   `supportedSteamLevels`.
+- **Meat probe**: a `Probe` connectivity sensor tracks the `meatprobe_connected` /
+  `meatprobe_disconnected` flag in `Mode.options` (hardware detection of the cavity jack). When a
+  probe is connected the oven adds a second `Temperatures` entry (`id` `"1"`), surfaced as **Probe
+  temperature** (the food's core temperature) and **Probe target temperature** (what the program is
+  cooking to). Both stay absent until a probe is plugged in. Verified live against an NV9900J roast
+  program.
 - **Door** reads the top-level `Doors` list: empty means shut. The open-state shape is read
   tolerantly (an entry whose state reads open-ish counts as open) — confirmed shut, best-effort for
   the open reading. **Alarm** (a problem sensor) is on whenever the `Alarms` list is non-empty.

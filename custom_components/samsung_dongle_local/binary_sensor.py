@@ -77,6 +77,19 @@ def _door_open(
     return True
 
 
+def _probe_connected(
+    _operation: dict[str, Any], _appliance: dict[str, Any], device: dict[str, Any]
+) -> bool | None:
+    """Whether the meat/temperature probe is plugged into the cavity jack.
+
+    The oven advertises a hardware-detection flag in ``Mode.options`` —
+    ``meatprobe_connected`` or ``meatprobe_disconnected`` — independent of the
+    selected program. Connected => on (connectivity device class).
+    """
+    options = (device.get("Mode") or {}).get("options") or []
+    return "meatprobe_connected" in options
+
+
 BINARY_SENSORS: tuple[DongleBinarySensorDescription, ...] = (
     DongleBinarySensorDescription(
         key="running",
@@ -123,6 +136,16 @@ BINARY_SENSORS: tuple[DongleBinarySensorDescription, ...] = (
         # (e.g. a self-clean lock or a sensor error). Empty => no problem.
         value_fn=lambda _op, _a, d: bool(d.get("Alarms")),
         exists_fn=lambda _op, _a, d: "Alarms" in d,
+    ),
+    DongleBinarySensorDescription(
+        key="probe",
+        translation_key="probe",
+        device_class=BinarySensorDeviceClass.CONNECTIVITY,
+        value_fn=_probe_connected,
+        # Created only when the oven advertises a meatprobe flag at all.
+        exists_fn=lambda _op, _a, d: any(
+            o.startswith("meatprobe") for o in (d.get("Mode") or {}).get("options") or []
+        ),
     ),
 )
 

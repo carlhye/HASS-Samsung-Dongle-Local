@@ -93,6 +93,19 @@ def _mode_current(_operation: dict, _appliance: dict, device: dict) -> Any:
     return modes[0] if modes else None
 
 
+def _probe_temperature(device: dict[str, Any]) -> dict[str, Any]:
+    """The meat/temperature probe reading, or ``{}``.
+
+    The cavity is ``Temperatures`` id ``"0"``; a connected probe appears as a
+    further entry. Returns the first non-cavity entry so the probe sensor stays
+    absent until the probe is actually plugged in.
+    """
+    for temperature in device.get("Temperatures") or []:
+        if str(temperature.get("id")) != "0":
+            return temperature
+    return {}
+
+
 SENSORS: tuple[DongleSensorDescription, ...] = (
     DongleSensorDescription(
         key="state",
@@ -201,6 +214,26 @@ SENSORS: tuple[DongleSensorDescription, ...] = (
         # (setting a target) is deliberately not implemented.
         value_fn=lambda _op, _a, d: _first_temperature(d).get("desired"),
         exists_fn=lambda _op, _a, d: "desired" in _first_temperature(d),
+    ),
+    DongleSensorDescription(
+        key="probe_temperature",
+        translation_key="probe_temperature",
+        device_class=SensorDeviceClass.TEMPERATURE,
+        native_unit_of_measurement=UnitOfTemperature.CELSIUS,
+        state_class=SensorStateClass.MEASUREMENT,
+        # The food/core temperature from an inserted probe. Absent until the
+        # oven reports a probe reading (see also the `probe` connectivity sensor).
+        value_fn=lambda _op, _a, d: _probe_temperature(d).get("current"),
+        exists_fn=lambda _op, _a, d: "current" in _probe_temperature(d),
+    ),
+    DongleSensorDescription(
+        key="probe_target_temperature",
+        translation_key="probe_target_temperature",
+        device_class=SensorDeviceClass.TEMPERATURE,
+        native_unit_of_measurement=UnitOfTemperature.CELSIUS,
+        # The target core temperature the program is cooking the food to.
+        value_fn=lambda _op, _a, d: _probe_temperature(d).get("desired"),
+        exists_fn=lambda _op, _a, d: "desired" in _probe_temperature(d),
     ),
     DongleSensorDescription(
         key="mode",

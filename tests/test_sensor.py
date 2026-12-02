@@ -27,6 +27,7 @@ from .const import (
     SAMPLE_OVEN,
     SAMPLE_OVEN_DOOR_OPEN,
     SAMPLE_OVEN_INFORMATION,
+    SAMPLE_OVEN_PROBE,
     SAMPLE_OVEN_RUNNING,
     SAMPLE_WASHER,
     SAMPLE_WASHER_RUNNING,
@@ -175,6 +176,40 @@ async def test_oven_door_and_alarm(hass: HomeAssistant, mock_client) -> None:
     await hass.config_entries.async_reload(entry.entry_id)
     await hass.async_block_till_done()
     assert hass.states.get(door_id).state == "on"
+
+
+async def test_oven_probe(hass: HomeAssistant, mock_client) -> None:
+    """The meat probe surfaces only once the oven reports it connected.
+
+    Disconnected: the `probe` connectivity sensor reads off and no probe
+    temperature exists. Connected: the sensor flips on and the probe's
+    current/target core temperature appear from the second Temperatures entry.
+    """
+    mock_client.get_device.return_value = SAMPLE_OVEN
+    mock_client.get_information.return_value = SAMPLE_OVEN_INFORMATION
+    await _setup(hass, OVEN_HOST, OVEN_UUID, OVEN_TOKEN)
+    ent_reg = er.async_get(hass)
+
+    probe = ent_reg.async_get_entity_id("binary_sensor", DOMAIN, f"{OVEN_UUID}_probe")
+    assert probe is not None
+    assert hass.states.get(probe).state == "off"
+    assert (
+        ent_reg.async_get_entity_id("sensor", DOMAIN, f"{OVEN_UUID}_probe_temperature")
+        is None
+    )
+
+    mock_client.get_device.return_value = SAMPLE_OVEN_PROBE
+    entry = hass.config_entries.async_entries(DOMAIN)[0]
+    await hass.config_entries.async_reload(entry.entry_id)
+    await hass.async_block_till_done()
+
+    assert hass.states.get(probe).state == "on"
+    pt = ent_reg.async_get_entity_id("sensor", DOMAIN, f"{OVEN_UUID}_probe_temperature")
+    assert hass.states.get(pt).state == "26.0"
+    ptt = ent_reg.async_get_entity_id(
+        "sensor", DOMAIN, f"{OVEN_UUID}_probe_target_temperature"
+    )
+    assert hass.states.get(ptt).state == "55.0"
 
 
 async def test_oven_running_derived(hass: HomeAssistant, mock_client) -> None:

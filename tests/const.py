@@ -175,6 +175,36 @@ SAMPLE_OVEN_DOOR_OPEN = {
     "Doors": [{"id": "0", "state": "Open"}],
 }
 
+# The oven running a probe program (AutoCook roast), meat probe plugged in:
+# a second Temperatures entry (id "1") carries the probe's current/target core
+# temperature, and Mode.options flips to meatprobe_connected.
+SAMPLE_OVEN_PROBE = {
+    **SAMPLE_OVEN,
+    "Mode": {
+        **SAMPLE_OVEN["Mode"],
+        "modes": ["AutoCook"],
+        "options": [
+            "DeviceType_07A0",
+            "fastpreheat_off",
+            "crispy_off",
+            "meatprobe_connected",
+            "Popup_Off",
+        ],
+    },
+    "Oven": {**SAMPLE_OVEN["Oven"], "state": "Cooking"},
+    "Operation": {
+        "operationTime": "02:50:00",
+        "power": "On",
+        "progressPercentage": 1,
+        "remainingTime": "02:47:00",
+        "state": "Run",
+    },
+    "Temperatures": [
+        {"current": 86.0, "desired": 40.0, "id": "0", "unit": "Celsius"},
+        {"current": 26.0, "desired": 55.0, "id": "1", "unit": "Celsius"},
+    ],
+}
+
 SAMPLE_OVEN_INFORMATION = {
     "Versions": [
         {
