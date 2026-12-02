@@ -30,6 +30,13 @@ nmap -Pn -sU -p 49152-49160 <ip> # UDP (needs root)
 | **8888/tcp open**, no DTLS ports | **This integration** |
 | 8888 closed, **49153–49155 responding** | [LocalThings](https://github.com/mbillow/localthings) |
 
+**If LocalThings just times out with no error, that is the tell.** LocalThings speaks CoAP over
+DTLS; on this older generation those UDP ports are closed (a DTLS packet gets an ICMP
+port-unreachable), so the add silently hangs rather than failing cleanly. A device that times out in
+LocalThings but has **8888 open** is this generation — use this integration. This is the exact dead
+end this project exists to solve: an older Samsung "smart" appliance that no local integration would
+talk to.
+
 A quicker tell: read the TLS certificate on 8888. If it says `CN=DA_SET, O=Samsung Electronics`,
 you are in the right place.
 
@@ -205,9 +212,11 @@ is meaningful — a second POST while one is pending returns `403` and tells you
 
 ## Talking to a device from scratch
 
-The config flow does all of this for you. This section is the manual walkthrough — useful for
-confirming a device, debugging, or pairing from a host other than Home Assistant. It needs only
-`curl` and `openssl`. Replace `<ip>` with the appliance's address throughout.
+**This is the full method, step by step** — what to do when you have an older Samsung appliance that
+LocalThings will not talk to. The config flow automates most of it, but the walkthrough below is the
+whole path done by hand, so you can see exactly what happens, confirm a device, debug, or pair from a
+host other than Home Assistant. It needs only `curl` and `openssl`. Replace `<ip>` with the
+appliance's address throughout.
 
 ### 1. Confirm it is the 8888 generation
 
