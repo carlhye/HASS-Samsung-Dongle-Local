@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.3.0](https://github.com/carlhye/HASS-Samsung-Dongle-Local/compare/v0.2.0...v0.3.0) (2026-12-02)
+
+
+### Features
+
+* add Samsung oven support (NV9900J) ([d37bb28](https://github.com/carlhye/HASS-Samsung-Dongle-Local/commit/d37bb28bde922942f74b7173d81e5d677eee7d16))
+
 ## [0.2.0](https://github.com/HomeOps/HASS-Samsung-Dongle-Local/compare/v0.1.0...v0.2.0) (2026-07-31)
 
 
