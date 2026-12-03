@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.6.0](https://github.com/carlhye/HASS-Samsung-Dongle-Local/compare/v0.5.0...v0.6.0) (2026-12-03)
+
+
+### Features
+
+* rebrand to "Samsung Local (legacy appliances)" ([c5a3267](https://github.com/carlhye/HASS-Samsung-Dongle-Local/commit/c5a32676ca1e7ee783fe97ce518382f64fea5fb2))
+* rebrand to "Samsung Local (legacy appliances)" + brand assets ([7c595d9](https://github.com/carlhye/HASS-Samsung-Dongle-Local/commit/7c595d91230e744375439bb2be8983e5c914b56d))
+
 ## [0.5.0](https://github.com/carlhye/HASS-Samsung-Dongle-Local/compare/v0.4.1...v0.5.0) (2026-12-02)
 
 
